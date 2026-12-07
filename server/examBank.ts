@@ -1,4 +1,4 @@
-import { ESSAY_PROMPTS, SHORT_ANSWER_PROMPTS } from '../src/data/examPrompts.ts';
+import { ESSAY_PROMPTS, SHORT_ANSWER_PROMPTS } from '../src/lib/examPrompts.ts';
 import { evaluateAllExcelStudyCases } from '../src/lib/excelEngine.ts';
 import type {
   McqQuestionClient,

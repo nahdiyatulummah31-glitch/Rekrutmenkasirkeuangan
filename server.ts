@@ -4,7 +4,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { ESSAY_PROMPTS, EXAM_DURATION_SECONDS, SHORT_ANSWER_PROMPTS } from './src/data/examPrompts.ts';
+import { ESSAY_PROMPTS, EXAM_DURATION_SECONDS, SHORT_ANSWER_PROMPTS } from './src/lib/examPrompts.ts';
 import {
   MCQ_BANK,
   evaluateFullCandidateExam,

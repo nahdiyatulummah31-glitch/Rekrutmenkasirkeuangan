@@ -12,7 +12,7 @@ import {
   ESSAY_PROMPTS,
   EXAM_DURATION_SECONDS,
   SHORT_ANSWER_PROMPTS,
-} from '../data/examPrompts.ts';
+} from '../lib/examPrompts.ts';
 import { EXCEL_STUDY_CASES } from '../lib/excelEngine.ts';
 import type {
   CandidateReceipt,

@@ -12,7 +12,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { ESSAY_PROMPTS, SHORT_ANSWER_PROMPTS } from '../data/examPrompts.ts';
+import { ESSAY_PROMPTS, SHORT_ANSWER_PROMPTS } from '../lib/examPrompts.ts';
 import { EXCEL_STUDY_CASES } from '../lib/excelEngine.ts';
 import {
   createRecruitmentSpreadsheet,
