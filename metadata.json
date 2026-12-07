@@ -1,0 +1,6 @@
+{
+  "name": "KasirSelect — Rekrutmen & Tes Kasir",
+  "description": "Aplikasi rekrutmen kasir terintegrasi dengan 30 soal pilihan ganda, evaluasi kepribadian, tes Excel interaktif, dan database Google Spreadsheet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
