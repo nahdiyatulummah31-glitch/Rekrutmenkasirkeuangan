@@ -6,7 +6,7 @@ Aplikasi full-stack seleksi rekrutmen Staff Keuangan / Kasir untuk **RSU Trimedi
 
 - **Portal Ujian Kandidat**: Registrasi langsung (Nama Lengkap, Nomor HP, Email) dengan batas waktu ketat 45 menit, auto-submit saat waktu habis, dan deteksi perpindahan tab.
 - **4 Bagian Penilaian Terintegrasi**:
-  1. **Pilihan Ganda**: 30 soal akuntansi kasir, perhitungan kembalian/diskon/PPN, EDC/QRIS, dan SOP pelayanan dengan penilaian otomatis di server.
+  1. **Pilihan Ganda**: 40 soal hitung cepat kasir, akuntansi & keuangan rumah sakit, EDC/QRIS, dan SOP pelayanan dengan penilaian otomatis di server.
   2. **Isian Singkat**: 3 studi situasi lapangan.
   3. **Essay Kepribadian**: 3 soal evaluasi integritas dan pelayanan.
   4. **Tes Praktik Excel**: 5 study case keuangan rumah sakit interaktif di dalam aplikasi (`SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `ROUND`, `IF`, dan rumus aritmetika).

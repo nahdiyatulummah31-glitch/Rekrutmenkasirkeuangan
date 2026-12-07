@@ -6,7 +6,6 @@ import {
   ExternalLink,
   Eye,
   FileSpreadsheet,
-  Lock,
   LogOut,
   Printer,
   RefreshCw,
@@ -778,9 +777,11 @@ export function AdminDashboard({
     return (
       <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
         <div className="rounded-xl border border-slate-200 bg-white p-7">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-            <Lock className="h-5 w-5" />
-          </div>
+          <img
+            src="./assets/aistudio/LOGO_RSUTK_HD_807e4ad8.png"
+            alt="Logo RSU Trimedika Ketapang"
+            className="mx-auto h-16 w-auto object-contain"
+          />
           <h1 className="mt-4 text-center text-xl font-bold tracking-tight text-slate-900">
             {needsSetup ? 'Pengaturan Awal Admin HR' : 'Login Admin HR'}
           </h1>
@@ -1111,7 +1112,7 @@ export function AdminDashboard({
               label: `Penilaian Interview HR (${kpiStats.interviewedCount}/${kpiStats.total})`,
             },
             { id: 'spreadsheet' as const, label: 'Tabel Database Spreadsheet' },
-            { id: 'bank_soal' as const, label: 'Kunci Jawaban 30 PG' },
+            { id: 'bank_soal' as const, label: `Kunci Jawaban ${mcqBank.length || 40} PG` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1215,7 +1216,7 @@ export function AdminDashboard({
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
                     <th className="px-4 py-3 font-semibold">Kandidat & Kontak</th>
-                    <th className="px-4 py-3 text-right font-semibold">PG (/30)</th>
+                    <th className="px-4 py-3 text-right font-semibold">PG</th>
                     <th className="px-4 py-3 text-right font-semibold">Excel</th>
                     <th className="px-4 py-3 text-right font-semibold">Kepribadian</th>
                     <th className="px-4 py-3 text-right font-semibold">Skor Tes</th>
@@ -1239,7 +1240,7 @@ export function AdminDashboard({
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900">
-                        {sub.mcqCorrectCount}/30 ({sub.mcqScore}%)
+                        {sub.mcqCorrectCount}/{sub.mcqTotalQuestions} ({sub.mcqScore}%)
                       </td>
                       <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900">
                         {sub.excelScore}%
@@ -1655,7 +1656,7 @@ export function AdminDashboard({
                       'E: Email',
                       'F: Durasi(s)',
                       'G: TabSwitch',
-                      'H: PG (/30)',
+                      'H: PG',
                       'I: Skor PG',
                       'J: Isian',
                       'K: Essay',
@@ -1847,7 +1848,7 @@ export function AdminDashboard({
                   <div className="flex justify-between">
                     <span className="text-slate-600">Pilihan Ganda (40%)</span>
                     <span className="font-mono font-semibold text-slate-900">
-                      {selectedCandidate.mcqCorrectCount}/30 ({selectedCandidate.mcqScore}%)
+                      {selectedCandidate.mcqCorrectCount}/{selectedCandidate.mcqTotalQuestions} ({selectedCandidate.mcqScore}%)
                     </span>
                   </div>
                   <div className="flex justify-between">

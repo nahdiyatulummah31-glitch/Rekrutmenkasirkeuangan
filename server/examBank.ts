@@ -393,6 +393,127 @@ export const MCQ_BANK: McqQuestionServer[] = [
     correctIndex: 1,
     explanation: 'Kasir wajib memastikan satuan input (pcs vs karton/dus) sesuai barang fisik yang dibeli.',
   },
+  // 31-40: Keuangan & Akuntansi
+  {
+    id: 31,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Saldo dana kas kecil (petty cash) metode imprest ditetapkan Rp3.000.000. Selama seminggu terdapat bukti pengeluaran Rp1.850.000 dan sisa uang tunai Rp1.150.000. Berapa dana pengisian kembali (replenishment) yang dicairkan?',
+    options: ['Rp1.150.000', 'Rp1.850.000', 'Rp3.000.000', 'Rp4.850.000'],
+    correctIndex: 1,
+    explanation: 'Pada metode imprest, pengisian kembali dilakukan sebesar total bukti pengeluaran yaitu Rp1.850.000 agar saldo kembali ke plafon Rp3.000.000.',
+  },
+  {
+    id: 32,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Pada penutupan shift, total penerimaan kas tunai menurut sistem billing adalah Rp18.450.000, sedangkan uang fisik yang disetor berjumlah Rp18.400.000. Selisih Rp50.000 yang belum ditemukan penyebabnya dicatat sebagai:',
+    options: [
+      'Laba lain-lain kasir',
+      'Selisih kas kurang (cash shortage) dan dibuatkan Berita Acara',
+      'Penghapusan piutang pasien',
+      'Pendapatan jasa giro bank',
+    ],
+    correctIndex: 1,
+    explanation: 'Kekurangan uang fisik dibanding catatan sistem dicatat sebagai selisih kas kurang disertai Berita Acara pemeriksaan kas.',
+  },
+  {
+    id: 33,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Total tagihan pasien rawat inap adalah Rp7.500.000. Sebesar Rp5.500.000 dijamin asuransi mitra dan Rp2.000.000 merupakan selisih biaya yang dibayar tunai keluarga pasien. Pencatatan keuangan yang tepat adalah:',
+    options: [
+      'Mencatat seluruh Rp7.500.000 sebagai kas tunai',
+      'Mencatat Rp2.000.000 sebagai penerimaan kas/bank dan Rp5.500.000 sebagai piutang asuransi',
+      'Mencatat Rp5.500.000 sebagai utang gaji dokter',
+      'Tidak perlu menerbitkan kuitansi untuk selisih biaya',
+    ],
+    correctIndex: 1,
+    explanation: 'Bagian yang dibayar langsung masuk ke kas/bank, sedangkan porsi penjaminan asuransi dicatat sebagai piutang asuransi.',
+  },
+  {
+    id: 34,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Pasien menyetor uang muka (deposit) rawat inap Rp4.000.000. Saat pulang, total tagihan final adalah Rp6.250.000. Bagaimana sisa pembayaran dan pengakuan akuntansi deposit sebelum tagihan final diterbitkan?',
+    options: [
+      'Sisa bayar Rp2.250.000; deposit diakui sebagai beban operasional',
+      'Sisa bayar Rp2.250.000; deposit dicatat sebagai liabilitas/uang muka pasien sebelum tagihan final diterbitkan',
+      'Sisa bayar Rp4.000.000; deposit hangus otomatis',
+      'Sisa bayar Rp10.250.000; deposit dicatat sebagai modal pemilik',
+    ],
+    correctIndex: 1,
+    explanation: 'Uang muka pasien merupakan kewajiban (uang muka diterima di muka) sampai layanan final ditagihkan; sisa pelunasannya Rp6.250.000 - Rp4.000.000 = Rp2.250.000.',
+  },
+  {
+    id: 35,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Jasa medis bruto seorang dokter spesialis pada bulan berjalan adalah Rp20.000.000. Jika dipotong pajak sebesar 2,5% dari jasa bruto tersebut, berapa jasa medis bersih yang ditransfer?',
+    options: ['Rp19.000.000', 'Rp19.500.000', 'Rp19.750.000', 'Rp20.500.000'],
+    correctIndex: 1,
+    explanation: 'Potongan pajak = 2,5% × Rp20.000.000 = Rp500.000, sehingga jasa bersih Rp19.500.000.',
+  },
+  {
+    id: 36,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Rumah sakit menerima pembayaran via mesin EDC senilai Rp10.000.000 dengan biaya administrasi bank (MDR) 1,5% yang dipotong langsung saat pencairan settlement. Berapa dana bersih yang masuk ke rekening bank?',
+    options: ['Rp9.850.000', 'Rp9.900.000', 'Rp9.985.000', 'Rp10.150.000'],
+    correctIndex: 0,
+    explanation: 'MDR = 1,5% × Rp10.000.000 = Rp150.000. Dana bersih masuk rekening = Rp9.850.000.',
+  },
+  {
+    id: 37,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Mengapa dalam pengendalian internal keuangan rumah sakit, petugas kasir loket dipisahkan dari petugas yang menyetujui jurnal penyesuaian dan rekonsiliasi bank pusat?',
+    options: [
+      'Agar antrean loket menjadi lebih panjang',
+      'Untuk mencegah penyalahgunaan kas, manipulasi pencatatan, dan memastikan pengecekan silang independen',
+      'Supaya hanya satu orang yang mengetahui saldo bank',
+      'Untuk menghapus kewajiban membuat laporan kas harian',
+    ],
+    correctIndex: 1,
+    explanation: 'Pemisahan fungsi (segregation of duties) mencegah kecurangan dan menjamin verifikasi independen antar bagian.',
+  },
+  {
+    id: 38,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Sebelum bagian keuangan mencairkan penggantian biaya pembelian operasional, syarat bukti transaksi minimal yang wajib diverifikasi adalah:',
+    options: [
+      'Laporan lisan tanpa kuitansi',
+      'Nota/faktur asli bertanggal dengan rincian item jelas, stempel/tanda tangan toko, serta otorisasi pejabat berwenang',
+      'Foto barang tanpa nominal harga',
+      'Kertas coretan estimasi bulan depan',
+    ],
+    correctIndex: 1,
+    explanation: 'Pengeluaran keuangan harus didukung bukti eksternal asli yang sah dan persetujuan berjenjang.',
+  },
+  {
+    id: 39,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Harga pokok pembelian (HPP) suatu alat habis pakai medis adalah Rp80.000 dan ditetapkan harga jual dengan markup 25% dari HPP. Berapa harga jual sebelum diskon?',
+    options: ['Rp95.000', 'Rp100.000', 'Rp105.000', 'Rp125.000'],
+    correctIndex: 1,
+    explanation: 'Markup = 25% × Rp80.000 = Rp20.000, sehingga harga jual = Rp80.000 + Rp20.000 = Rp100.000.',
+  },
+  {
+    id: 40,
+    category: 'Keuangan & Akuntansi',
+    question:
+      'Pasien melunasi tagihan via QRIS pada pukul 23.55 tanggal 31 Maret dan batas cut-off tutup hari kasir adalah pukul 24.00. Bagaimana pencatatan cut-off keuangan yang benar?',
+    options: [
+      'Dimasukkan ke transaksi bulan Februari',
+      'Diakui pada tanggal transaksi 31 Maret selama settlement/mutasi terverifikasi sebelum batas cut-off',
+      'Diabaikan hingga akhir tahun',
+      'Dicatat ganda pada 31 Maret dan 1 April',
+    ],
+    correctIndex: 1,
+    explanation: 'Prinsip pisah batas (cut-off) mengakui pendapatan sesuai tanggal terjadinya transaksi yang sah.',
+  },
 ];
 
 export function getClientMcqQuestions(): McqQuestionClient[] {

@@ -3,7 +3,8 @@ export type QuestionCategory =
   | 'POS, EDC & QRIS'
   | 'Pelayanan Pelanggan'
   | 'SOP & Kejujuran Kas'
-  | 'Ketelitian & Logika';
+  | 'Ketelitian & Logika'
+  | 'Keuangan & Akuntansi';
 
 export interface McqQuestionClient {
   id: number;

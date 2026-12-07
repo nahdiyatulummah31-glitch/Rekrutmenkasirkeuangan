@@ -59,9 +59,16 @@ export default function App() {
               e.preventDefault();
               navigateTo('candidate');
             }}
-            className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="flex items-center gap-3 font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 min-w-0"
           >
-            Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang
+            <img
+              src="./assets/aistudio/LOGO_RSUTK_HD_807e4ad8.png"
+              alt="Logo RSU Trimedika Ketapang"
+              className="h-9 w-9 shrink-0 object-contain"
+            />
+            <span className="truncate">
+              Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang
+            </span>
           </a>
 
           {view === 'admin' && (

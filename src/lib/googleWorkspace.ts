@@ -223,7 +223,7 @@ async function ensureHeaderRows(
             'Email',
             'Durasi (Detik)',
             'Pindah Tab',
-            'Benar PG (/30)',
+            'Benar PG',
             'Skor PG (%)',
             'Skor Isian',
             'Skor Essay',

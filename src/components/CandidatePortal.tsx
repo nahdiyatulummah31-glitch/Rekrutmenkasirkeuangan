@@ -217,6 +217,11 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+          <img
+            src="./assets/aistudio/LOGO_RSUTK_HD_807e4ad8.png"
+            alt="Logo RSU Trimedika Ketapang"
+            className="mx-auto mb-4 h-16 w-auto object-contain"
+          />
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
             <CheckCircle2 className="h-7 w-7" />
           </div>
@@ -291,12 +296,21 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
           {/* Left column: Concise Overview */}
           <div className="flex flex-col justify-center rounded-xl border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-7">
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
-              Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang
-            </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Waktu pengerjaan 45 menit.
-            </p>
+            <div className="flex items-center gap-4">
+              <img
+                src="./assets/aistudio/LOGO_RSUTK_HD_807e4ad8.png"
+                alt="Logo RSU Trimedika Ketapang"
+                className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
+              />
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
+                  Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang
+                </h1>
+                <p className="mt-1.5 text-sm text-slate-600">
+                  Waktu pengerjaan 45 menit.
+                </p>
+              </div>
+            </div>
 
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3.5">
@@ -304,7 +318,7 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
                   01. Pilihan Ganda
                 </span>
                 <span className="font-mono text-xs font-semibold text-emerald-700">
-                  30 Soal
+                  40 Soal
                 </span>
               </div>
 
@@ -448,7 +462,7 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
               <span className="font-mono">{session.phone}</span> · {session.email}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-              <span>PG: {answeredMcqCount}/30</span>
+              <span>PG: {answeredMcqCount}/{questions.length}</span>
               <span aria-hidden="true">·</span>
               <span>Isian: {answeredShortCount}/{SHORT_ANSWER_PROMPTS.length}</span>
               <span aria-hidden="true">·</span>
@@ -513,7 +527,7 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
         {/* Section Tabs */}
         <div className="mt-4 flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
           {[
-            { id: 'pg' as const, label: `1. Pilihan Ganda (${answeredMcqCount}/30)` },
+            { id: 'pg' as const, label: `1. Pilihan Ganda (${answeredMcqCount}/${questions.length})` },
             {
               id: 'isian' as const,
               label: `2. Isian (${answeredShortCount}/${SHORT_ANSWER_PROMPTS.length})`,
@@ -632,15 +646,15 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
               </div>
             </div>
 
-            {/* 30-Question Navigation Matrix */}
+            {/* Dynamic MCQ Navigation Matrix */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4">
               <h3 className="text-sm font-semibold text-slate-900">
-                Navigasi 30 Soal Pilihan Ganda
+                Navigasi {questions.length} Soal Pilihan Ganda
               </h3>
               <p className="mt-1 text-xs text-slate-500">
                 Klik nomor soal untuk melompat langsung
               </p>
-              <div className="mt-4 grid grid-cols-6 gap-2">
+              <div className="mt-4 grid grid-cols-5 sm:grid-cols-8 gap-2">
                 {questions.map((q, idx) => {
                   const isAnswered = mcqAnswers[q.id] !== undefined;
                   const isCurrent = idx === currentMcqIndex;
@@ -814,7 +828,7 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
         title="Kirim Seluruh Jawaban Ujian?"
         description="Pastikan seluruh bagian sudah Anda kerjakan. Setelah dikirim, jawaban tidak dapat diubah lagi."
         items={[
-          `Pilihan Ganda terjawab: ${answeredMcqCount} dari 30 soal`,
+          `Pilihan Ganda terjawab: ${answeredMcqCount} dari ${questions.length} soal`,
           `Isian Singkat terisi: ${answeredShortCount} dari ${SHORT_ANSWER_PROMPTS.length} soal`,
           `Essay Kepribadian terisi: ${answeredEssayCount} dari ${ESSAY_PROMPTS.length} soal`,
           `Tes Excel (5 Study Case) terisi: ${filledExcelCount} dari ${totalExcelTargetCells} sel`,
