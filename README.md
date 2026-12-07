@@ -1,6 +1,6 @@
 # Rekrutmen Staff Keuangan / Kasir — RSU Trimedika Ketapang
 
-Aplikasi seleksi rekrutmen Staff Keuangan / Kasir untuk **RSU Trimedika Ketapang** berbasis React, Vite, Tailwind CSS, dan Express.
+Aplikasi full-stack seleksi rekrutmen Staff Keuangan / Kasir untuk **RSU Trimedika Ketapang** berbasis React, Vite, Tailwind CSS, dan Node.js Express.
 
 ## Fitur Utama
 
@@ -14,6 +14,13 @@ Aplikasi seleksi rekrutmen Staff Keuangan / Kasir untuk **RSU Trimedika Ketapang
   - Login dengan username & password (pengaturan awal sekali jalan atau melalui environment variables `ADMIN_USERNAME` & `ADMIN_PASSWORD`).
   - Laporan hasil kandidat, detail audit jawaban & spreadsheet Excel, ekspor CSV, cetak laporan, dan **Penilaian Interview HR** (5 aspek rubrik skala 1–5 + skor gabungan akhir 60% tes / 40% interview).
   - Sinkronisasi opsional ke Google Sheets (4 tab worksheet: `Hasil_Kandidat`, `Evaluasi_Kepribadian`, `Tes_Excel_5_Kasus`, `Penilaian_Interview`).
+
+## Penting Tentang Hosting (Mengatasi Layar Blank di GitHub Pages)
+
+1. **Aplikasi ini memiliki backend Node.js (`server.ts`)** untuk menyimpan ujian, menilai 30 soal PG di server, dan login Admin HR. Untuk deployment penuh (ujian + database + admin berfungsi penuh), jalankan di hosting Node.js seperti **Render**, **Railway**, **Fly.io**, **VPS**, atau **Google Cloud Run** dengan perintah build `npm run build` dan start `npm start`.
+2. **Jika hanya membuka via GitHub Pages (`*.github.io`)**:
+   - Jangan memilih *Deploy from branch (`main / root`)* di **Settings → Pages** karena file `index.html` root merujuk `/src/main.tsx` yang membuat browser tampil blank putih.
+   - Pilih **Settings → Pages → Source: GitHub Actions** agar workflow `.github/workflows/deploy-pages.yml` otomatis mem-build folder `dist/` (perlu diingat bahwa GitHub Pages hanya melayani file statis sehingga endpoint `/api/*` tetap membutuhkan server Node.js aktif).
 
 ## Menjalankan Secara Lokal
 

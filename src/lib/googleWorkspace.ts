@@ -1,6 +1,7 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  type Auth,
   type User,
   getAuth,
   onAuthStateChanged,
@@ -13,11 +14,18 @@ export const SCOPES = [
   'https://www.googleapis.com/auth/spreadsheets',
 ];
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
 const provider = new GoogleAuthProvider();
 SCOPES.forEach((scope) => provider.addScope(scope));
+
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+} catch {
+  app = null;
+  auth = null;
+}
 
 let isSigningIn = false;
 let cachedAccessToken: string | null = null;
@@ -26,6 +34,9 @@ export const initAuth = (
   onAuthSuccess?: (user: User, token: string) => void,
   onAuthFailure?: (user: User | null) => void
 ) => {
+  if (!auth) {
+    return () => {};
+  }
   return onAuthStateChanged(auth, (user: User | null) => {
     if (user) {
       if (cachedAccessToken) {
@@ -45,6 +56,9 @@ export const googleSignIn = async (): Promise<{
   user: User;
   accessToken: string;
 } | null> => {
+  if (!auth) {
+    throw new Error('Integrasi Google Auth belum tersedia di domain ini.');
+  }
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
@@ -62,7 +76,9 @@ export const googleSignIn = async (): Promise<{
 export const getAccessToken = (): string | null => cachedAccessToken;
 
 export const logoutGoogle = async (): Promise<void> => {
-  await auth.signOut();
+  if (auth) {
+    await auth.signOut();
+  }
   cachedAccessToken = null;
 };
 

@@ -86,12 +86,16 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
             tabSwitchCount,
           }),
         });
-        const data = (await res.json()) as {
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        const data = (isJson ? await res.json() : {}) as {
           receipt?: CandidateReceipt;
           error?: string;
         };
         if (!res.ok || !data.receipt) {
-          throw new Error(data.error || 'Gagal mengirim jawaban ujian.');
+          throw new Error(
+            data.error ||
+              'Server ujian tidak merespons. Pastikan aplikasi dijalankan dengan server Node.js (npm start).'
+          );
         }
         setConfirmSubmitOpen(false);
         setReceipt(data.receipt);
@@ -159,13 +163,17 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fullName, phone, email }),
       });
-      const data = (await res.json()) as {
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      const data = (isJson ? await res.json() : {}) as {
         session?: CandidateSession;
         questions?: McqQuestionClient[];
         error?: string;
       };
       if (!res.ok || !data.session || !data.questions) {
-        throw new Error(data.error || 'Gagal memulai sesi ujian.');
+        throw new Error(
+          data.error ||
+            'Server ujian tidak aktif. Halaman ini memerlukan backend Node.js (npm start / Render / Railway).'
+        );
       }
       setSession(data.session);
       setQuestions(data.questions);

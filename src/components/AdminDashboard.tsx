@@ -215,7 +215,9 @@ export function AdminDashboard({
     let cancelled = false;
     setAuthStatusLoading(true);
     fetch('/api/admin/auth-status')
-      .then((res) => res.json())
+      .then((res) =>
+        res.headers.get('content-type')?.includes('application/json') ? res.json() : {}
+      )
       .then((data: { needsSetup?: boolean }) => {
         if (!cancelled) {
           setNeedsSetup(Boolean(data.needsSetup));
@@ -239,7 +241,8 @@ export function AdminDashboard({
       const res = await fetch('/api/admin/dashboard', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
-      const data = (await res.json()) as {
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      const data = (isJson ? await res.json() : {}) as {
         submissions?: CandidateSubmission[];
         workspaceConfig?: WorkspaceConfig;
         mcqBank?: McqQuestionServer[];
@@ -293,13 +296,17 @@ export function AdminDashboard({
           password: loginPassword,
         }),
       });
-      const data = (await res.json()) as {
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      const data = (isJson ? await res.json() : {}) as {
         token?: string;
         username?: string;
         error?: string;
       };
       if (!res.ok || !data.token || !data.username) {
-        throw new Error(data.error || 'Autentikasi Admin HR gagal.');
+        throw new Error(
+          data.error ||
+            'Server Admin HR tidak aktif. Pastikan aplikasi dijalankan melalui server Node.js.'
+        );
       }
       setLoginPassword('');
       setConfirmSetupPassword('');
