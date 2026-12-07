@@ -15,12 +15,12 @@ Aplikasi full-stack seleksi rekrutmen Staff Keuangan / Kasir untuk **RSU Trimedi
   - Laporan hasil kandidat, detail audit jawaban & spreadsheet Excel, ekspor CSV, cetak laporan, dan **Penilaian Interview HR** (5 aspek rubrik skala 1–5 + skor gabungan akhir 60% tes / 40% interview).
   - Sinkronisasi opsional ke Google Sheets (4 tab worksheet: `Hasil_Kandidat`, `Evaluasi_Kepribadian`, `Tes_Excel_5_Kasus`, `Penilaian_Interview`).
 
-## Penting Tentang Hosting (Mengatasi Layar Blank di GitHub Pages)
+## Hosting & Database (GitHub Pages & Node.js)
 
-1. **Aplikasi ini memiliki backend Node.js (`server.ts`)** untuk menyimpan ujian, menilai 40 soal PG di server, dan login Admin HR. Untuk deployment penuh (ujian + database + admin berfungsi penuh), jalankan di hosting Node.js seperti **Render**, **Railway**, **Fly.io**, **VPS**, atau **Google Cloud Run** dengan perintah build `npm run build` dan start `npm start`.
-2. **Jika hanya membuka via GitHub Pages (`*.github.io`)**:
-   - Jangan memilih *Deploy from branch (`main / root`)* di **Settings → Pages** karena file `index.html` root merujuk `/src/main.tsx` yang membuat browser tampil blank putih.
-   - Pilih **Settings → Pages → Source: GitHub Actions** agar workflow `.github/workflows/deploy-pages.yml` otomatis mem-build folder `dist/` (perlu diingat bahwa GitHub Pages hanya melayani file statis sehingga endpoint `/api/*` tetap membutuhkan server Node.js aktif).
+1. **Mode GitHub Pages (Firebase Firestore)**: Saat dibuka melalui domain statis seperti **GitHub Pages (`*.github.io`)** di mana backend Node.js tidak tersedia, aplikasi otomatis menyimpan dan memuat seluruh data ujian kandidat, kunci duplikasi, penilaian interview HR, serta konfigurasi spreadsheet melalui **Firebase Firestore** (`firebase-applet-config.json` + `firestore.rules`).
+   - Pastikan **Settings → Pages → Source** di GitHub dipilih ke **GitHub Actions**.
+   - Untuk login Admin HR di GitHub Pages agar bisa verifikasi akun Google (`nahdiyatulummah31@gmail.com`) terhadap Firebase Firestore, tambahkan domain GitHub Pages Anda (mis. `nahdiyatulummah31-glitch.github.io`) ke **Firebase Console → Authentication → Settings → Authorized domains**.
+2. **Mode Server Node.js (`server.ts`)**: Saat dijalankan di AI Studio, lokal, Render, Railway, atau Cloud Run (`npm run build && npm start`), endpoint `/api/*` dan penyimpanan lokal `data/spreadsheet_db.json` aktif secara penuh.
 
 ## Menjalankan Secara Lokal
 

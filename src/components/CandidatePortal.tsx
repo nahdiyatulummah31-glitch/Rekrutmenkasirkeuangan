@@ -13,6 +13,14 @@ import {
   EXAM_DURATION_SECONDS,
   SHORT_ANSWER_PROMPTS,
 } from '../lib/examPrompts.ts';
+import { getClientMcqQuestions } from '../lib/examBank.ts';
+import {
+  computeCandidateLockId,
+  isCandidateAlreadySubmittedInFirestore,
+  isValidCandidateEmail,
+  normalizeCandidatePhone,
+  submitCandidateExamToFirestore,
+} from '../lib/firestoreDb.ts';
 import { EXCEL_STUDY_CASES } from '../lib/excelEngine.ts';
 import type {
   CandidateReceipt,
@@ -72,33 +80,64 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
       setIsSubmitting(true);
       setSubmitError(null);
       try {
-        const res = await fetch('/api/candidate/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            candidateKey: session.candidateKey,
-            sessionToken: session.sessionToken,
+        let receiptResult: CandidateReceipt | null = null;
+
+        if (session.sessionToken === 'firestore-static') {
+          receiptResult = await submitCandidateExamToFirestore({
+            fullName: session.fullName,
+            phone: session.phone,
+            email: session.email,
+            startedAt: session.startedAt,
             mcqAnswers,
             shortAnswers,
             essayAnswers,
             excelCellsByCase,
             autoSubmittedByTimeout: autoByTimeout,
             tabSwitchCount,
-          }),
-        });
-        const isJson = res.headers.get('content-type')?.includes('application/json');
-        const data = (isJson ? await res.json() : {}) as {
-          receipt?: CandidateReceipt;
-          error?: string;
-        };
-        if (!res.ok || !data.receipt) {
-          throw new Error(
-            data.error ||
-              'Server ujian tidak merespons. Pastikan aplikasi dijalankan dengan server Node.js (npm start).'
-          );
+          });
+        } else {
+          const res = await fetch('/api/candidate/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              candidateKey: session.candidateKey,
+              sessionToken: session.sessionToken,
+              mcqAnswers,
+              shortAnswers,
+              essayAnswers,
+              excelCellsByCase,
+              autoSubmittedByTimeout: autoByTimeout,
+              tabSwitchCount,
+            }),
+          });
+          const isJson = res.headers.get('content-type')?.includes('application/json');
+          if (!isJson) {
+            receiptResult = await submitCandidateExamToFirestore({
+              fullName: session.fullName,
+              phone: session.phone,
+              email: session.email,
+              startedAt: session.startedAt,
+              mcqAnswers,
+              shortAnswers,
+              essayAnswers,
+              excelCellsByCase,
+              autoSubmittedByTimeout: autoByTimeout,
+              tabSwitchCount,
+            });
+          } else {
+            const data = (await res.json()) as {
+              receipt?: CandidateReceipt;
+              error?: string;
+            };
+            if (!res.ok || !data.receipt) {
+              throw new Error(data.error || 'Gagal mengirim jawaban ujian.');
+            }
+            receiptResult = data.receipt;
+          }
         }
+
         setConfirmSubmitOpen(false);
-        setReceipt(data.receipt);
+        setReceipt(receiptResult);
         setSession(null);
         onSubmissionComplete?.();
       } catch (err: unknown) {
@@ -158,27 +197,95 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
     setLoginError(null);
     setIsLoggingIn(true);
     try {
-      const res = await fetch('/api/candidate/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName, phone, email }),
-      });
-      const isJson = res.headers.get('content-type')?.includes('application/json');
-      const data = (isJson ? await res.json() : {}) as {
-        session?: CandidateSession;
-        questions?: McqQuestionClient[];
-        error?: string;
-      };
-      if (!res.ok || !data.session || !data.questions) {
-        throw new Error(
-          data.error ||
-            'Server ujian tidak aktif. Halaman ini memerlukan backend Node.js (npm start / Render / Railway).'
-        );
+      let nextSession: CandidateSession | null = null;
+      let nextQuestions: McqQuestionClient[] | null = null;
+
+      try {
+        const res = await fetch('/api/candidate/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fullName, phone, email }),
+        });
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (isJson) {
+          const data = (await res.json()) as {
+            session?: CandidateSession;
+            questions?: McqQuestionClient[];
+            error?: string;
+          };
+          if (!res.ok || !data.session || !data.questions) {
+            throw new Error(data.error || 'Gagal memulai ujian.');
+          }
+          nextSession = data.session;
+          nextQuestions = data.questions;
+        }
+      } catch (err) {
+        if (err instanceof Error && !err.message.includes('Failed to fetch')) {
+          throw err;
+        }
       }
-      setSession(data.session);
-      setQuestions(data.questions);
+
+      // Fallback to Firebase Firestore mode on static hosting (e.g. GitHub Pages)
+      if (!nextSession || !nextQuestions) {
+        const cleanName = fullName.trim();
+        const cleanPhone = normalizeCandidatePhone(phone);
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (cleanName.length < 2 || cleanName.length > 80) {
+          throw new Error('Nama lengkap wajib diisi (minimal 2 karakter).');
+        }
+        if (cleanPhone.length < 8 || cleanPhone.length > 18) {
+          throw new Error('Nomor HP / WhatsApp wajib diisi dengan benar.');
+        }
+        if (!isValidCandidateEmail(cleanEmail)) {
+          throw new Error('Alamat email kandidat tidak valid.');
+        }
+
+        const alreadySubmitted = await isCandidateAlreadySubmittedInFirestore(
+          cleanEmail,
+          cleanPhone
+        );
+        if (alreadySubmitted) {
+          throw new Error(
+            `Data kandidat (${cleanEmail} / ${cleanPhone}) sudah menyelesaikan ujian sebelumnya.`
+          );
+        }
+
+        const lockId = await computeCandidateLockId(cleanEmail, cleanPhone);
+        const storageKey = `rsu_session_${lockId}`;
+        const now = Date.now();
+        let restoredSession: CandidateSession | null = null;
+        try {
+          const savedRaw = window.localStorage.getItem(storageKey);
+          if (savedRaw) {
+            const parsed = JSON.parse(savedRaw) as CandidateSession;
+            if (parsed.expiresAt > now) {
+              restoredSession = { ...parsed, fullName: cleanName };
+            }
+          }
+        } catch {
+          restoredSession = null;
+        }
+
+        nextSession =
+          restoredSession ?? {
+            sessionToken: 'firestore-static',
+            candidateKey: `${cleanEmail}|${cleanPhone}`,
+            fullName: cleanName,
+            phone: cleanPhone,
+            email: cleanEmail,
+            startedAt: now,
+            expiresAt: now + EXAM_DURATION_SECONDS * 1000,
+            durationSeconds: EXAM_DURATION_SECONDS,
+          };
+        window.localStorage.setItem(storageKey, JSON.stringify(nextSession));
+        nextQuestions = getClientMcqQuestions();
+      }
+
+      setSession(nextSession);
+      setQuestions(nextQuestions);
       setRemainingSeconds(
-        Math.max(0, Math.ceil((data.session.expiresAt - Date.now()) / 1000))
+        Math.max(0, Math.ceil((nextSession.expiresAt - Date.now()) / 1000))
       );
       setActiveTab('pg');
       setCurrentMcqIndex(0);

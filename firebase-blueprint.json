@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "CandidateSubmission": {
+      "title": "CandidateSubmission",
+      "description": "Rekam jawaban ujian seleksi Staff Keuangan / Kasir RSU Trimedika Ketapang beserta hasil penilaian otomatis dan evaluasi interview HR.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateKey": { "type": "string", "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 24 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "startedAt": { "type": "string", "maxLength": 64 },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "durationUsedSeconds": { "type": "number" },
+        "autoSubmittedByTimeout": { "type": "boolean" },
+        "tabSwitchCount": { "type": "number" },
+        "mcqAnswers": { "type": "object" },
+        "mcqCorrectCount": { "type": "number" },
+        "mcqTotalQuestions": { "type": "number" },
+        "mcqScore": { "type": "number" },
+        "shortAnswers": { "type": "object" },
+        "shortAnswerScore": { "type": "number" },
+        "essayAnswers": { "type": "object" },
+        "essayScore": { "type": "number" },
+        "personalitySummary": { "type": "object" },
+        "excelCellsByCase": { "type": "object" },
+        "excelEvaluations": { "type": "array" },
+        "excelCaseScores": { "type": "object" },
+        "excelScore": { "type": "number" },
+        "totalWeightedScore": { "type": "number" },
+        "validationStatus": {
+          "type": "string",
+          "enum": [
+            "TERVALIDASI_LULUS",
+            "TERVALIDASI_CADANGAN",
+            "TERVALIDASI_TIDAK_LULUS",
+            "MENUNGGU_VALIDASI"
+          ]
+        },
+        "recommendation": {
+          "type": "string",
+          "enum": ["LULUS", "DIPERTIMBANGKAN", "TIDAK_LULUS"]
+        },
+        "validatedAt": { "type": "string", "maxLength": 64 },
+        "validatedBy": { "type": "string", "maxLength": 120 },
+        "interview": { "type": "object" },
+        "finalCombinedScore": { "type": "number" },
+        "sheetSynced": { "type": "boolean" },
+        "sheetSyncedAt": { "type": "string", "maxLength": 64 },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "candidateKey",
+        "fullName",
+        "phone",
+        "email",
+        "startedAt",
+        "submittedAt",
+        "durationUsedSeconds",
+        "autoSubmittedByTimeout",
+        "tabSwitchCount",
+        "mcqAnswers",
+        "mcqCorrectCount",
+        "mcqTotalQuestions",
+        "mcqScore",
+        "shortAnswers",
+        "shortAnswerScore",
+        "essayAnswers",
+        "essayScore",
+        "personalitySummary",
+        "excelCellsByCase",
+        "excelEvaluations",
+        "excelCaseScores",
+        "excelScore",
+        "totalWeightedScore",
+        "validationStatus",
+        "recommendation",
+        "validatedBy",
+        "interview",
+        "sheetSynced",
+        "adminNotes",
+        "createdAt"
+      ]
+    },
+    "CandidateLock": {
+      "title": "CandidateLock",
+      "description": "Kunci duplikasi anonim berbasis hash SHA-256 email/telepon kandidat untuk mencegah pengerjaan ganda tanpa mengekspos PII.",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["SUBMITTED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["status", "createdAt"]
+    },
+    "WorkspaceConfig": {
+      "title": "WorkspaceConfig",
+      "description": "Konfigurasi tautan Google Spreadsheet sinkronisasi HR.",
+      "type": "object",
+      "properties": {
+        "spreadsheetId": { "type": "string", "maxLength": 160 },
+        "spreadsheetUrl": { "type": "string", "maxLength": 400 },
+        "spreadsheetTitle": { "type": "string", "maxLength": 200 },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Dokumen peran Admin HR terotorisasi.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin"] },
+        "email": { "type": "string", "format": "email", "maxLength": 120 }
+      },
+      "required": ["role", "email"]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/CandidateSubmission" },
+      "description": "Koleksi hasil ujian kandidat beserta skor dan penilaian interview HR."
+    },
+    "/candidate_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/CandidateLock" },
+      "description": "Kunci hash anonim untuk mencegah pengisian ganda per kandidat."
+    },
+    "/workspace_config/{configId}": {
+      "schema": { "$ref": "#/entities/WorkspaceConfig" },
+      "description": "Konfigurasi Google Spreadsheet milik Admin HR."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar UID Admin HR yang memiliki akses console evaluasi."
+    }
+  }
+}

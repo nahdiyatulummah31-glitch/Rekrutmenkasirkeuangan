@@ -1,0 +1,350 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email == 'nahdiyatulummah31@gmail.com' &&
+          request.auth.token.email_verified == true
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPersonalitySummary(p) {
+      return p is map &&
+        p.keys().hasAll([
+          'integrity',
+          'accuracy',
+          'serviceOrientation',
+          'stressResilience',
+          'overallLabel',
+          'notes'
+        ]) &&
+        p.keys().hasOnly([
+          'integrity',
+          'accuracy',
+          'serviceOrientation',
+          'stressResilience',
+          'overallLabel',
+          'notes'
+        ]) &&
+        p.integrity is number && p.integrity >= 0 && p.integrity <= 100 &&
+        p.accuracy is number && p.accuracy >= 0 && p.accuracy <= 100 &&
+        p.serviceOrientation is number && p.serviceOrientation >= 0 && p.serviceOrientation <= 100 &&
+        p.stressResilience is number && p.stressResilience >= 0 && p.stressResilience <= 100 &&
+        p.overallLabel is string && p.overallLabel.size() <= 200 &&
+        p.notes is string && p.notes.size() <= 400;
+    }
+
+    function isValidInterviewCriteria(c) {
+      return c is map &&
+        c.keys().hasAll([
+          'komunikasiEtika',
+          'kejujuranIntegritas',
+          'penguasaanKeuangan',
+          'ketahananTekanan',
+          'motivasiLoyalitas'
+        ]) &&
+        c.keys().hasOnly([
+          'komunikasiEtika',
+          'kejujuranIntegritas',
+          'penguasaanKeuangan',
+          'ketahananTekanan',
+          'motivasiLoyalitas'
+        ]) &&
+        c.komunikasiEtika is number && c.komunikasiEtika >= 0 && c.komunikasiEtika <= 5 &&
+        c.kejujuranIntegritas is number && c.kejujuranIntegritas >= 0 && c.kejujuranIntegritas <= 5 &&
+        c.penguasaanKeuangan is number && c.penguasaanKeuangan >= 0 && c.penguasaanKeuangan <= 5 &&
+        c.ketahananTekanan is number && c.ketahananTekanan >= 0 && c.ketahananTekanan <= 5 &&
+        c.motivasiLoyalitas is number && c.motivasiLoyalitas >= 0 && c.motivasiLoyalitas <= 5;
+    }
+
+    function isValidInterview(iv) {
+      return iv is map &&
+        iv.keys().hasAll([
+          'conducted',
+          'interviewDate',
+          'interviewerName',
+          'criteria',
+          'interviewScore',
+          'interviewRecommendation',
+          'interviewNotes',
+          'updatedAt'
+        ]) &&
+        iv.keys().hasOnly([
+          'conducted',
+          'interviewDate',
+          'interviewerName',
+          'criteria',
+          'interviewScore',
+          'interviewRecommendation',
+          'interviewNotes',
+          'updatedAt'
+        ]) &&
+        iv.conducted is bool &&
+        iv.interviewDate is string && iv.interviewDate.size() <= 32 &&
+        iv.interviewerName is string && iv.interviewerName.size() <= 120 &&
+        isValidInterviewCriteria(iv.criteria) &&
+        iv.interviewScore is number && iv.interviewScore >= 0 && iv.interviewScore <= 100 &&
+        iv.interviewRecommendation in [
+          'BELUM_INTERVIEW',
+          'DIREKOMENDASIKAN',
+          'CADANGAN',
+          'TIDAK_DIREKOMENDASIKAN'
+        ] &&
+        iv.interviewNotes is string && iv.interviewNotes.size() <= 2000 &&
+        (iv.updatedAt == null || (iv.updatedAt is string && iv.updatedAt.size() <= 64));
+    }
+
+    function isValidSubmissionBase(data, submissionId) {
+      return data is map &&
+        data.keys().hasAll([
+          'id',
+          'candidateKey',
+          'fullName',
+          'phone',
+          'email',
+          'startedAt',
+          'submittedAt',
+          'durationUsedSeconds',
+          'autoSubmittedByTimeout',
+          'tabSwitchCount',
+          'mcqAnswers',
+          'mcqCorrectCount',
+          'mcqTotalQuestions',
+          'mcqScore',
+          'shortAnswers',
+          'shortAnswerScore',
+          'essayAnswers',
+          'essayScore',
+          'personalitySummary',
+          'excelCellsByCase',
+          'excelEvaluations',
+          'excelCaseScores',
+          'excelScore',
+          'totalWeightedScore',
+          'validationStatus',
+          'recommendation',
+          'validatedAt',
+          'validatedBy',
+          'interview',
+          'finalCombinedScore',
+          'sheetSynced',
+          'sheetSyncedAt',
+          'adminNotes',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'candidateKey',
+          'fullName',
+          'phone',
+          'email',
+          'startedAt',
+          'submittedAt',
+          'durationUsedSeconds',
+          'autoSubmittedByTimeout',
+          'tabSwitchCount',
+          'mcqAnswers',
+          'mcqCorrectCount',
+          'mcqTotalQuestions',
+          'mcqScore',
+          'shortAnswers',
+          'shortAnswerScore',
+          'essayAnswers',
+          'essayScore',
+          'personalitySummary',
+          'excelCellsByCase',
+          'excelEvaluations',
+          'excelCaseScores',
+          'excelScore',
+          'totalWeightedScore',
+          'validationStatus',
+          'recommendation',
+          'validatedAt',
+          'validatedBy',
+          'interview',
+          'finalCombinedScore',
+          'sheetSynced',
+          'sheetSyncedAt',
+          'adminNotes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == submissionId &&
+        data.candidateKey is string && data.candidateKey.size() >= 3 && data.candidateKey.size() <= 160 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 24 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.startedAt is string && data.startedAt.size() <= 64 &&
+        data.submittedAt is string && data.submittedAt.size() <= 64 &&
+        data.durationUsedSeconds is number && data.durationUsedSeconds >= 0 && data.durationUsedSeconds <= 7200 &&
+        data.autoSubmittedByTimeout is bool &&
+        data.tabSwitchCount is number && data.tabSwitchCount >= 0 && data.tabSwitchCount <= 500 &&
+        data.mcqAnswers is map && data.mcqAnswers.size() <= 100 &&
+        data.mcqCorrectCount is number && data.mcqCorrectCount >= 0 && data.mcqCorrectCount <= 100 &&
+        data.mcqTotalQuestions is number && data.mcqTotalQuestions >= 1 && data.mcqTotalQuestions <= 100 &&
+        data.mcqScore is number && data.mcqScore >= 0 && data.mcqScore <= 100 &&
+        data.shortAnswers is map && data.shortAnswers.size() <= 10 &&
+        data.shortAnswerScore is number && data.shortAnswerScore >= 0 && data.shortAnswerScore <= 100 &&
+        data.essayAnswers is map && data.essayAnswers.size() <= 10 &&
+        data.essayScore is number && data.essayScore >= 0 && data.essayScore <= 100 &&
+        isValidPersonalitySummary(data.personalitySummary) &&
+        data.excelCellsByCase is map && data.excelCellsByCase.size() <= 10 &&
+        data.excelEvaluations is list && data.excelEvaluations.size() <= 30 &&
+        (data.excelEvaluations.size() == 0 || data.excelEvaluations[0] is map) &&
+        data.excelCaseScores is map && data.excelCaseScores.size() <= 10 &&
+        data.excelScore is number && data.excelScore >= 0 && data.excelScore <= 100 &&
+        data.totalWeightedScore is number && data.totalWeightedScore >= 0 && data.totalWeightedScore <= 100 &&
+        data.validationStatus in [
+          'TERVALIDASI_LULUS',
+          'TERVALIDASI_CADANGAN',
+          'TERVALIDASI_TIDAK_LULUS',
+          'MENUNGGU_VALIDASI'
+        ] &&
+        data.recommendation in ['LULUS', 'DIPERTIMBANGKAN', 'TIDAK_LULUS'] &&
+        (data.validatedAt == null || (data.validatedAt is string && data.validatedAt.size() <= 64)) &&
+        data.validatedBy is string && data.validatedBy.size() <= 120 &&
+        isValidInterview(data.interview) &&
+        (data.finalCombinedScore == null || (data.finalCombinedScore is number && data.finalCombinedScore >= 0 && data.finalCombinedScore <= 100)) &&
+        data.sheetSynced is bool &&
+        (data.sheetSyncedAt == null || (data.sheetSyncedAt is string && data.sheetSyncedAt.size() <= 64)) &&
+        data.adminNotes is string && data.adminNotes.size() <= 2000;
+    }
+
+    function isValidCandidateLock(data) {
+      return data is map &&
+        data.keys().hasAll(['status', 'createdAt']) &&
+        data.keys().hasOnly(['status', 'createdAt']) &&
+        data.status == 'SUBMITTED';
+    }
+
+    function isValidWorkspaceConfig(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'spreadsheetId',
+          'spreadsheetUrl',
+          'spreadsheetTitle',
+          'lastSyncedAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'spreadsheetId',
+          'spreadsheetUrl',
+          'spreadsheetTitle',
+          'lastSyncedAt',
+          'updatedAt'
+        ]) &&
+        (data.spreadsheetId == null || (data.spreadsheetId is string && data.spreadsheetId.size() <= 160)) &&
+        (data.spreadsheetUrl == null || (data.spreadsheetUrl is string && data.spreadsheetUrl.size() <= 400)) &&
+        (data.spreadsheetTitle == null || (data.spreadsheetTitle is string && data.spreadsheetTitle.size() <= 200)) &&
+        (data.lastSyncedAt == null || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64));
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /candidate_locks/{lockId} {
+      allow get: if isValidId(lockId);
+      allow list: if false;
+      allow create: if isValidId(lockId) &&
+        isValidCandidateLock(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(lockId);
+    }
+
+    match /workspace_config/{configId} {
+      allow get: if isValidId(configId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(configId) &&
+        isAdmin() &&
+        isValidWorkspaceConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) &&
+        isAdmin() &&
+        isValidWorkspaceConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(submissionId) &&
+        isValidSubmissionBase(incoming(), submissionId) &&
+        incoming().createdAt == request.time &&
+        !incoming().keys().hasAny(['updatedAt']) &&
+        incoming().interview.conducted == false &&
+        incoming().interview.interviewRecommendation == 'BELUM_INTERVIEW' &&
+        incoming().finalCombinedScore == null &&
+        incoming().sheetSynced == false &&
+        incoming().sheetSyncedAt == null &&
+        incoming().adminNotes == '';
+      allow update: if isValidId(submissionId) &&
+        isAdmin() &&
+        isValidSubmissionBase(incoming(), submissionId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().id == existing().id &&
+        incoming().candidateKey == existing().candidateKey &&
+        incoming().fullName == existing().fullName &&
+        incoming().phone == existing().phone &&
+        incoming().email == existing().email &&
+        incoming().startedAt == existing().startedAt &&
+        incoming().submittedAt == existing().submittedAt &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'interview',
+            'finalCombinedScore',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'validationStatus',
+            'recommendation',
+            'validatedAt',
+            'validatedBy',
+            'adminNotes',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sheetSynced',
+            'sheetSyncedAt',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+  }
+}

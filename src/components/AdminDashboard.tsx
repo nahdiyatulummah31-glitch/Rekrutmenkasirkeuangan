@@ -14,6 +14,17 @@ import {
 } from 'lucide-react';
 import { ESSAY_PROMPTS, SHORT_ANSWER_PROMPTS } from '../lib/examPrompts.ts';
 import { EXCEL_STUDY_CASES } from '../lib/excelEngine.ts';
+import { MCQ_BANK } from '../lib/examBank.ts';
+import {
+  buildSubmissionsCsv,
+  deleteSubmissionFromFirestore,
+  fetchAdminDashboardFromFirestore,
+  markSubmissionsSyncedInFirestore,
+  saveInterviewInFirestore,
+  saveWorkspaceConfigInFirestore,
+  updateValidationInFirestore,
+  verifyStaticAdminCredentials,
+} from '../lib/firestoreDb.ts';
 import {
   createRecruitmentSpreadsheet,
   googleSignIn,
@@ -243,10 +254,25 @@ export function AdminDashboard({
     };
   }, [adminToken]);
 
+  const isFirestoreMode = adminToken === 'firestore-admin';
+
   const loadDashboard = useCallback(async () => {
     if (!adminToken) return;
     setIsLoading(true);
     try {
+      if (adminToken === 'firestore-admin') {
+        if (!googleUser) {
+          setMcqBank(MCQ_BANK);
+          setSubmissions([]);
+          return;
+        }
+        const fsData = await fetchAdminDashboardFromFirestore();
+        setSubmissions(fsData.submissions);
+        setWorkspaceConfig(fsData.workspaceConfig);
+        setMcqBank(fsData.mcqBank);
+        return;
+      }
+
       const res = await fetch('/api/admin/dashboard', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -275,13 +301,13 @@ export function AdminDashboard({
     } finally {
       setIsLoading(false);
     }
-  }, [adminToken, onAdminAuthUpdated]);
+  }, [adminToken, googleUser, onAdminAuthUpdated]);
 
   useEffect(() => {
     if (adminToken) {
       void loadDashboard();
     }
-  }, [adminToken, refreshSignal, loadDashboard]);
+  }, [adminToken, googleUser, refreshSignal, loadDashboard]);
 
   const handleAdminAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,31 +322,42 @@ export function AdminDashboard({
 
     setIsAuthenticating(true);
     try {
-      const endpoint = needsSetup ? '/api/admin/setup' : '/api/admin/login';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: loginUsername.trim(),
-          password: loginPassword,
-        }),
-      });
-      const isJson = res.headers.get('content-type')?.includes('application/json');
-      const data = (isJson ? await res.json() : {}) as {
-        token?: string;
-        username?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.token || !data.username) {
-        throw new Error(
-          data.error ||
-            'Server Admin HR tidak aktif. Pastikan aplikasi dijalankan melalui server Node.js.'
-        );
+      if (!backendUnavailable) {
+        const endpoint = needsSetup ? '/api/admin/setup' : '/api/admin/login';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: loginUsername.trim(),
+            password: loginPassword,
+          }),
+        });
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (isJson) {
+          const data = (await res.json()) as {
+            token?: string;
+            username?: string;
+            error?: string;
+          };
+          if (!res.ok || !data.token || !data.username) {
+            throw new Error(data.error || 'Username atau password Admin HR salah.');
+          }
+          setLoginPassword('');
+          setConfirmSetupPassword('');
+          setNeedsSetup(false);
+          onAdminAuthUpdated(data.token, data.username);
+          return;
+        }
+      }
+
+      const validStatic = await verifyStaticAdminCredentials(loginUsername, loginPassword);
+      if (!validStatic) {
+        throw new Error('Username atau password Admin HR salah.');
       }
       setLoginPassword('');
       setConfirmSetupPassword('');
       setNeedsSetup(false);
-      onAdminAuthUpdated(data.token, data.username);
+      onAdminAuthUpdated('firestore-admin', loginUsername.trim());
     } catch (err: unknown) {
       setBannerMessage({
         type: 'error',
@@ -347,10 +384,18 @@ export function AdminDashboard({
         onGoogleAuthUpdated(result.user, result.accessToken);
       }
     } catch (err: unknown) {
-      setBannerMessage({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Gagal menghubungkan akun Google Sheets.',
-      });
+      const rawMessage = err instanceof Error ? err.message : String(err);
+      if (rawMessage.includes('auth/unauthorized-domain')) {
+        setBannerMessage({
+          type: 'error',
+          text: `Domain "${window.location.hostname}" belum ditambahkan di Firebase Console → Authentication → Settings → Authorized domains.`,
+        });
+      } else {
+        setBannerMessage({
+          type: 'error',
+          text: err instanceof Error ? err.message : 'Gagal menghubungkan akun Google.',
+        });
+      }
     }
   };
 
@@ -378,31 +423,44 @@ export function AdminDashboard({
             );
           }
           const syncedAt = new Date().toISOString();
-          await fetch('/api/admin/spreadsheet/config', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${adminToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
+          if (isFirestoreMode) {
+            await saveWorkspaceConfigInFirestore({
               spreadsheetId: created.spreadsheetId,
               spreadsheetUrl: created.spreadsheetUrl,
               spreadsheetTitle: created.spreadsheetTitle,
               lastSyncedAt: syncedAt,
-            }),
-          });
-          if (submissions.length > 0) {
-            await fetch('/api/admin/submissions/mark-synced', {
+            });
+            await markSubmissionsSyncedInFirestore(
+              submissions.map((s) => s.id),
+              syncedAt
+            );
+          } else {
+            await fetch('/api/admin/spreadsheet/config', {
               method: 'POST',
               headers: {
                 Authorization: `Bearer ${adminToken}`,
                 'Content-Type': 'application/json',
               },
               body: JSON.stringify({
-                ids: submissions.map((s) => s.id),
-                syncedAt,
+                spreadsheetId: created.spreadsheetId,
+                spreadsheetUrl: created.spreadsheetUrl,
+                spreadsheetTitle: created.spreadsheetTitle,
+                lastSyncedAt: syncedAt,
               }),
             });
+            if (submissions.length > 0) {
+              await fetch('/api/admin/submissions/mark-synced', {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${adminToken}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  ids: submissions.map((s) => s.id),
+                  syncedAt,
+                }),
+              });
+            }
           }
           await loadDashboard();
           setBannerMessage({
@@ -426,18 +484,27 @@ export function AdminDashboard({
         ? linkSheetInput.split('/spreadsheets/d/')[1].split('/')[0]
         : linkSheetInput.trim();
       const meta = await verifySpreadsheetMetadata(googleAccessToken, cleanedId);
-      await fetch('/api/admin/spreadsheet/config', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${adminToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      if (isFirestoreMode) {
+        await saveWorkspaceConfigInFirestore({
           spreadsheetId: meta.spreadsheetId,
           spreadsheetUrl: meta.spreadsheetUrl,
           spreadsheetTitle: meta.properties.title,
-        }),
-      });
+          lastSyncedAt: workspaceConfig.lastSyncedAt ?? null,
+        });
+      } else {
+        await fetch('/api/admin/spreadsheet/config', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            spreadsheetId: meta.spreadsheetId,
+            spreadsheetUrl: meta.spreadsheetUrl,
+            spreadsheetTitle: meta.properties.title,
+          }),
+        });
+      }
       setLinkSheetInput('');
       await loadDashboard();
       setBannerMessage({
@@ -469,17 +536,28 @@ export function AdminDashboard({
             submissions
           );
           const syncedAt = new Date().toISOString();
-          await fetch('/api/admin/submissions/mark-synced', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${adminToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              ids: submissions.map((s) => s.id),
-              syncedAt,
-            }),
-          });
+          if (isFirestoreMode) {
+            await markSubmissionsSyncedInFirestore(
+              submissions.map((s) => s.id),
+              syncedAt
+            );
+            await saveWorkspaceConfigInFirestore({
+              ...workspaceConfig,
+              lastSyncedAt: syncedAt,
+            });
+          } else {
+            await fetch('/api/admin/submissions/mark-synced', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${adminToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                ids: submissions.map((s) => s.id),
+                syncedAt,
+              }),
+            });
+          }
           await loadDashboard();
           setBannerMessage({
             type: 'success',
@@ -552,32 +630,45 @@ export function AdminDashboard({
         conducted: totalStars > 0,
       };
 
-      const res = await fetch(`/api/admin/submissions/${targetSub.id}`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${adminToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ interview: payload }),
-      });
-      const data = (await res.json()) as {
-        submission?: CandidateSubmission;
-        error?: string;
-      };
-      if (!res.ok || !data.submission) {
-        throw new Error(data.error || 'Gagal menyimpan penilaian interview.');
+      let updatedSub: CandidateSubmission | undefined;
+      if (isFirestoreMode) {
+        updatedSub = await saveInterviewInFirestore(targetSub, {
+          conducted: totalStars > 0,
+          interviewDate: interviewDraft.interviewDate,
+          interviewerName: interviewDraft.interviewerName,
+          criteria: interviewDraft.criteria,
+          interviewRecommendation: interviewDraft.interviewRecommendation,
+          interviewNotes: interviewDraft.interviewNotes,
+        });
+      } else {
+        const res = await fetch(`/api/admin/submissions/${targetSub.id}`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ interview: payload }),
+        });
+        const data = (await res.json()) as {
+          submission?: CandidateSubmission;
+          error?: string;
+        };
+        if (!res.ok || !data.submission) {
+          throw new Error(data.error || 'Gagal menyimpan penilaian interview.');
+        }
+        updatedSub = data.submission;
       }
 
       if (selectedCandidate?.id === targetSub.id) {
-        setSelectedCandidate(data.submission);
+        setSelectedCandidate(updatedSub);
       }
       setInterviewDraft(
-        createDraftFromCandidate(data.submission, adminUsername || 'Admin HR')
+        createDraftFromCandidate(updatedSub, adminUsername || 'Admin HR')
       );
       await loadDashboard();
       setBannerMessage({
         type: 'success',
-        text: `Penilaian interview HR untuk ${targetSub.fullName} berhasil disimpan (Skor Gabungan: ${data.submission.finalCombinedScore ?? '-'}).`,
+        text: `Penilaian interview HR untuk ${targetSub.fullName} berhasil disimpan (Skor Gabungan: ${updatedSub.finalCombinedScore ?? '-'}).`,
       });
     } catch (err: unknown) {
       setBannerMessage({
@@ -594,35 +685,54 @@ export function AdminDashboard({
     setIsSyncing(true);
     setBannerMessage(null);
     try {
-      const res = await fetch(`/api/admin/submissions/${targetSub.id}`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${adminToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          interview: {
-            conducted: false,
-            interviewDate: '',
-            interviewerName: '',
-            criteria: {
-              komunikasiEtika: 0,
-              kejujuranIntegritas: 0,
-              penguasaanKeuangan: 0,
-              ketahananTekanan: 0,
-              motivasiLoyalitas: 0,
-            },
-            interviewRecommendation: 'BELUM_INTERVIEW',
-            interviewNotes: '',
+      let updatedSub: CandidateSubmission | undefined;
+      if (isFirestoreMode) {
+        updatedSub = await saveInterviewInFirestore(targetSub, {
+          conducted: false,
+          interviewDate: '',
+          interviewerName: '',
+          criteria: {
+            komunikasiEtika: 0,
+            kejujuranIntegritas: 0,
+            penguasaanKeuangan: 0,
+            ketahananTekanan: 0,
+            motivasiLoyalitas: 0,
           },
-        }),
-      });
-      const data = (await res.json()) as { submission?: CandidateSubmission; error?: string };
-      if (!res.ok || !data.submission) {
-        throw new Error(data.error || 'Gagal mereset nilai interview.');
+          interviewRecommendation: 'BELUM_INTERVIEW',
+          interviewNotes: '',
+        });
+      } else {
+        const res = await fetch(`/api/admin/submissions/${targetSub.id}`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            interview: {
+              conducted: false,
+              interviewDate: '',
+              interviewerName: '',
+              criteria: {
+                komunikasiEtika: 0,
+                kejujuranIntegritas: 0,
+                penguasaanKeuangan: 0,
+                ketahananTekanan: 0,
+                motivasiLoyalitas: 0,
+              },
+              interviewRecommendation: 'BELUM_INTERVIEW',
+              interviewNotes: '',
+            },
+          }),
+        });
+        const data = (await res.json()) as { submission?: CandidateSubmission; error?: string };
+        if (!res.ok || !data.submission) {
+          throw new Error(data.error || 'Gagal mereset nilai interview.');
+        }
+        updatedSub = data.submission;
       }
       setInterviewDraft(
-        createDraftFromCandidate(data.submission, adminUsername || 'Admin HR')
+        createDraftFromCandidate(updatedSub, adminUsername || 'Admin HR')
       );
       setInterviewRecManual(false);
       await loadDashboard();
@@ -649,21 +759,31 @@ export function AdminDashboard({
     };
     setIsSyncing(true);
     try {
-      const res = await fetch(`/api/admin/submissions/${selectedCandidate.id}`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${adminToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      if (isFirestoreMode) {
+        const updated = await updateValidationInFirestore(selectedCandidate, {
           recommendation: overrideStatus,
           validationStatus: statusMap[overrideStatus],
+          validatedBy: googleUser?.email || adminUsername || 'Admin HR',
           adminNotes: overrideNotes,
-        }),
-      });
-      const data = (await res.json()) as { submission?: CandidateSubmission };
-      if (data.submission) {
-        setSelectedCandidate(data.submission);
+        });
+        setSelectedCandidate(updated);
+      } else {
+        const res = await fetch(`/api/admin/submissions/${selectedCandidate.id}`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            recommendation: overrideStatus,
+            validationStatus: statusMap[overrideStatus],
+            adminNotes: overrideNotes,
+          }),
+        });
+        const data = (await res.json()) as { submission?: CandidateSubmission };
+        if (data.submission) {
+          setSelectedCandidate(data.submission);
+        }
       }
       await loadDashboard();
       setBannerMessage({
@@ -684,10 +804,14 @@ export function AdminDashboard({
       run: async () => {
         setIsSyncing(true);
         try {
-          await fetch(`/api/admin/submissions/${sub.id}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${adminToken}` },
-          });
+          if (isFirestoreMode) {
+            await deleteSubmissionFromFirestore(sub);
+          } else {
+            await fetch(`/api/admin/submissions/${sub.id}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${adminToken}` },
+            });
+          }
           if (selectedCandidate?.id === sub.id) setSelectedCandidate(null);
           await loadDashboard();
           setBannerMessage({
@@ -703,11 +827,18 @@ export function AdminDashboard({
 
   const handleDownloadCsv = async () => {
     if (!adminToken) return;
-    const res = await fetch('/api/admin/export-csv', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
-    if (!res.ok) return;
-    const blob = await res.blob();
+    let blob: Blob;
+    if (isFirestoreMode) {
+      blob = new Blob([buildSubmissionsCsv(submissions)], {
+        type: 'text/csv;charset=utf-8;',
+      });
+    } else {
+      const res = await fetch('/api/admin/export-csv', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      if (!res.ok) return;
+      blob = await res.blob();
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -802,8 +933,8 @@ export function AdminDashboard({
           </p>
 
           {backendUnavailable && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
-              Server backend Node.js tidak terdeteksi pada domain ini (misalnya hosting statis GitHub Pages). Untuk login Admin HR dan menyimpan data ujian, jalankan aplikasi melalui server Node.js (<span className="font-mono">npm start</span> di Render, Railway, Cloud Run, atau URL AI Studio).
+            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-800">
+              Mode Database Cloud Aktif (Firebase Firestore). Masukkan username & password Admin HR untuk mengakses laporan seleksi dan penilaian interview.
             </div>
           )}
 
@@ -913,6 +1044,16 @@ export function AdminDashboard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 no-print">
+            {isFirestoreMode && !googleUser && (
+              <button
+                type="button"
+                onClick={() => void handleConnectGoogleSheets()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Verifikasi Akses Firestore (Google)
+              </button>
+            )}
             {workspaceConfig.spreadsheetId && (
               <>
                 {googleAccessToken && (
@@ -970,8 +1111,22 @@ export function AdminDashboard({
           </div>
         </div>
 
-        {/* Optional Google Spreadsheet Sync Strip */}
-        {!googleAccessToken ? (
+        {/* Optional Google Spreadsheet Sync Strip / Firestore Verification */}
+        {isFirestoreMode && !googleUser ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-amber-100 bg-amber-50/70 -mx-5 -mb-5 rounded-b-xl px-5 py-3.5 text-xs text-amber-900">
+            <span>
+              <strong>Verifikasi Admin Firestore:</strong> Klik tombol di kanan dengan akun Google terotorisasi (<span className="font-mono">nahdiyatulummah31@gmail.com</span>) untuk membuka data kandidat & penilaian interview di Firebase Firestore.
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleConnectGoogleSheets()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Verifikasi Google Sekarang
+            </button>
+          </div>
+        ) : !googleAccessToken ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs text-slate-600">
             <span>
               {workspaceConfig.spreadsheetId ? (
