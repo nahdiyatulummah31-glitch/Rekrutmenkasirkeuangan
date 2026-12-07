@@ -17,7 +17,7 @@ Aplikasi full-stack seleksi rekrutmen Staff Keuangan / Kasir untuk **RSU Trimedi
 
 ## Penting Tentang Hosting (Mengatasi Layar Blank di GitHub Pages)
 
-1. **Aplikasi ini memiliki backend Node.js (`server.ts`)** untuk menyimpan ujian, menilai 30 soal PG di server, dan login Admin HR. Untuk deployment penuh (ujian + database + admin berfungsi penuh), jalankan di hosting Node.js seperti **Render**, **Railway**, **Fly.io**, **VPS**, atau **Google Cloud Run** dengan perintah build `npm run build` dan start `npm start`.
+1. **Aplikasi ini memiliki backend Node.js (`server.ts`)** untuk menyimpan ujian, menilai 40 soal PG di server, dan login Admin HR. Untuk deployment penuh (ujian + database + admin berfungsi penuh), jalankan di hosting Node.js seperti **Render**, **Railway**, **Fly.io**, **VPS**, atau **Google Cloud Run** dengan perintah build `npm run build` dan start `npm start`.
 2. **Jika hanya membuka via GitHub Pages (`*.github.io`)**:
    - Jangan memilih *Deploy from branch (`main / root`)* di **Settings → Pages** karena file `index.html` root merujuk `/src/main.tsx` yang membuat browser tampil blank putih.
    - Pilih **Settings → Pages → Source: GitHub Actions** agar workflow `.github/workflows/deploy-pages.yml` otomatis mem-build folder `dist/` (perlu diingat bahwa GitHub Pages hanya melayani file statis sehingga endpoint `/api/*` tetap membutuhkan server Node.js aktif).

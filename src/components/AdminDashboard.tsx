@@ -181,6 +181,7 @@ export function AdminDashboard({
   // Admin username/password login & initial setup state
   const [authStatusLoading, setAuthStatusLoading] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [confirmSetupPassword, setConfirmSetupPassword] = useState('');
@@ -214,16 +215,25 @@ export function AdminDashboard({
     let cancelled = false;
     setAuthStatusLoading(true);
     fetch('/api/admin/auth-status')
-      .then((res) =>
-        res.headers.get('content-type')?.includes('application/json') ? res.json() : {}
-      )
+      .then(async (res) => {
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (!res.ok || !isJson) {
+          if (!cancelled) setBackendUnavailable(true);
+          return {};
+        }
+        if (!cancelled) setBackendUnavailable(false);
+        return (await res.json()) as { needsSetup?: boolean };
+      })
       .then((data: { needsSetup?: boolean }) => {
         if (!cancelled) {
           setNeedsSetup(Boolean(data.needsSetup));
         }
       })
       .catch(() => {
-        if (!cancelled) setNeedsSetup(false);
+        if (!cancelled) {
+          setNeedsSetup(false);
+          setBackendUnavailable(true);
+        }
       })
       .finally(() => {
         if (!cancelled) setAuthStatusLoading(false);
@@ -790,6 +800,12 @@ export function AdminDashboard({
               ? 'Buat username dan password Admin HR untuk mengakses laporan seleksi dan penilaian interview.'
               : 'Masukkan username dan password Admin HR RSU Trimedika Ketapang.'}
           </p>
+
+          {backendUnavailable && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+              Server backend Node.js tidak terdeteksi pada domain ini (misalnya hosting statis GitHub Pages). Untuk login Admin HR dan menyimpan data ujian, jalankan aplikasi melalui server Node.js (<span className="font-mono">npm start</span> di Render, Railway, Cloud Run, atau URL AI Studio).
+            </div>
+          )}
 
           {bannerMessage && (
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
