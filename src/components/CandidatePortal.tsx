@@ -338,7 +338,7 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-600">
             Terima kasih telah mengikuti seleksi{' '}
             <strong className="text-slate-800">
-              Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang
+              Cashier/Finance Recruitment RSU Trimedika Ketapang
             </strong>
             . Seluruh jawaban Anda telah tercatat ke dalam sistem untuk proses evaluasi oleh Tim HR.
           </p>
@@ -411,7 +411,7 @@ export function CandidatePortal({ onSubmissionComplete }: CandidatePortalProps) 
               />
               <div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
-                  Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang
+                  Cashier/Finance Recruitment RSU Trimedika Ketapang
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600">
                   Waktu pengerjaan 45 menit.

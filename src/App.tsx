@@ -67,7 +67,7 @@ export default function App() {
               className="h-9 w-9 shrink-0 object-contain"
             />
             <span className="truncate">
-              Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang
+              Cashier/Finance Recruitment RSU Trimedika Ketapang
             </span>
           </a>
 
@@ -113,7 +113,7 @@ export default function App() {
       {/* Quiet Footer with discreet Admin HR access */}
       <footer className="border-t border-slate-200 bg-white py-5 text-xs text-slate-500 no-print">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
-          <span>Rekrutmen Staff Keuangan / Kasir RSU Trimedika Ketapang</span>
+          <span>Cashier/Finance Recruitment RSU Trimedika Ketapang</span>
           <button
             type="button"
             onClick={() => navigateTo(view === 'admin' ? 'candidate' : 'admin')}
