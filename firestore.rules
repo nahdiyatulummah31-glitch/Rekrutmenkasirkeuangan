@@ -59,29 +59,6 @@ service cloud.firestore {
         p.notes is string && p.notes.size() <= 400;
     }
 
-    function isValidInterviewCriteria(c) {
-      return c is map &&
-        c.keys().hasAll([
-          'komunikasiEtika',
-          'kejujuranIntegritas',
-          'penguasaanKeuangan',
-          'ketahananTekanan',
-          'motivasiLoyalitas'
-        ]) &&
-        c.keys().hasOnly([
-          'komunikasiEtika',
-          'kejujuranIntegritas',
-          'penguasaanKeuangan',
-          'ketahananTekanan',
-          'motivasiLoyalitas'
-        ]) &&
-        c.komunikasiEtika is number && c.komunikasiEtika >= 0 && c.komunikasiEtika <= 5 &&
-        c.kejujuranIntegritas is number && c.kejujuranIntegritas >= 0 && c.kejujuranIntegritas <= 5 &&
-        c.penguasaanKeuangan is number && c.penguasaanKeuangan >= 0 && c.penguasaanKeuangan <= 5 &&
-        c.ketahananTekanan is number && c.ketahananTekanan >= 0 && c.ketahananTekanan <= 5 &&
-        c.motivasiLoyalitas is number && c.motivasiLoyalitas >= 0 && c.motivasiLoyalitas <= 5;
-    }
-
     function isValidInterview(iv) {
       return iv is map &&
         iv.keys().hasAll([
@@ -107,7 +84,26 @@ service cloud.firestore {
         iv.conducted is bool &&
         iv.interviewDate is string && iv.interviewDate.size() <= 32 &&
         iv.interviewerName is string && iv.interviewerName.size() <= 120 &&
-        isValidInterviewCriteria(iv.criteria) &&
+        iv.criteria is map &&
+        iv.criteria.keys().hasAll([
+          'komunikasiEtika',
+          'kejujuranIntegritas',
+          'penguasaanKeuangan',
+          'ketahananTekanan',
+          'motivasiLoyalitas'
+        ]) &&
+        iv.criteria.keys().hasOnly([
+          'komunikasiEtika',
+          'kejujuranIntegritas',
+          'penguasaanKeuangan',
+          'ketahananTekanan',
+          'motivasiLoyalitas'
+        ]) &&
+        iv.criteria.komunikasiEtika is number && iv.criteria.komunikasiEtika >= 0 && iv.criteria.komunikasiEtika <= 5 &&
+        iv.criteria.kejujuranIntegritas is number && iv.criteria.kejujuranIntegritas >= 0 && iv.criteria.kejujuranIntegritas <= 5 &&
+        iv.criteria.penguasaanKeuangan is number && iv.criteria.penguasaanKeuangan >= 0 && iv.criteria.penguasaanKeuangan <= 5 &&
+        iv.criteria.ketahananTekanan is number && iv.criteria.ketahananTekanan >= 0 && iv.criteria.ketahananTekanan <= 5 &&
+        iv.criteria.motivasiLoyalitas is number && iv.criteria.motivasiLoyalitas >= 0 && iv.criteria.motivasiLoyalitas <= 5 &&
         iv.interviewScore is number && iv.interviewScore >= 0 && iv.interviewScore <= 100 &&
         iv.interviewRecommendation in [
           'BELUM_INTERVIEW',
