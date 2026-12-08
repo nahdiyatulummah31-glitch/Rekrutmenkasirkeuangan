@@ -215,7 +215,7 @@ service cloud.firestore {
         data.essayScore is number && data.essayScore >= 0 && data.essayScore <= 100 &&
         isValidPersonalitySummary(data.personalitySummary) &&
         data.excelCellsByCase is map && data.excelCellsByCase.size() <= 10 &&
-        data.excelEvaluations is list && data.excelEvaluations.size() <= 30 &&
+        data.excelEvaluations is list && data.excelEvaluations.size() <= 100 &&
         (data.excelEvaluations.size() == 0 || data.excelEvaluations[0] is map) &&
         data.excelCaseScores is map && data.excelCaseScores.size() <= 10 &&
         data.excelScore is number && data.excelScore >= 0 && data.excelScore <= 100 &&
